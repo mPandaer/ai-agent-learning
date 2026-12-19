@@ -42,26 +42,30 @@ public class ReactAgent {
         List<Message> messageList = new ArrayList<>();
         messageList.add(UserMessage.builder().text(userMessage).build());
         int currentRound = 0;
-        String answer = "";
-        while (currentRound <= maxRounds) {
+        while (currentRound < maxRounds) {
             currentRound++;
+
+            if (isEndRound(currentRound)) {
+                messageList.add(new UserMessage("已达到最大工具调用轮次，请直接给出最终回答，不要再调用工具。"));
+            }
+
             ChatResponse chatResponse = chatClient.prompt().messages(messageList).call().chatResponse();
             if (chatResponse == null || chatResponse.getResult() == null) {
-                continue;
+                throw new IllegalStateException("模型响应为空，终止循环");
             }
             AssistantMessage assistantMessage = chatResponse.getResult().getOutput();
             messageList.add(assistantMessage);
-            boolean hasToolCalls = assistantMessage.hasToolCalls();
-            if (hasToolCalls) {
-                List<AssistantMessage.ToolCall> toolCalls = assistantMessage.getToolCalls();
-                ToolResponseMessage message = this.runTool(toolCalls);
-                messageList.add(message);
-                continue;
+            if (!assistantMessage.hasToolCalls()) {
+                return assistantMessage.getText();
             }
-            answer = assistantMessage.getText();
-            break;
+            ToolResponseMessage message = this.runTool(assistantMessage.getToolCalls());
+            messageList.add(message);
         }
-        return answer;
+        return String.format("循环到达最大轮次%d，Agent 仍然没有给出答案",maxRounds);
+    }
+
+    private boolean isEndRound(int currentRound) {
+        return currentRound == maxRounds;
     }
 
     private ToolResponseMessage runTool(List<AssistantMessage.ToolCall> toolCalls) {
@@ -79,7 +83,7 @@ public class ReactAgent {
     }
 
 
-    public void init(ChatClient chatClient, ToolsManager toolsManager,int maxRounds) {
+    private void init(ChatClient chatClient, ToolsManager toolsManager,int maxRounds) {
         this.toolsManager = toolsManager;
         this.maxRounds = maxRounds;
         this.chatClient = chatClient.mutate()
