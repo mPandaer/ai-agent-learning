@@ -12,10 +12,10 @@ spring:
   ai:
     openai:
       # 任意 OpenAI 兼容接口均可（如 DeepSeek: https://api.deepseek.com）
-      base-url: http://server.local.com:8317/v1
+      base-url: http://127.0.0.1:3425
       api-key: ai-agent-learning
       chat:
-        model: deepseek-flash
+        model: opencode-go/deepseek-v4.1-flash-fast
         reasoning-effort: none
 
 logging:
