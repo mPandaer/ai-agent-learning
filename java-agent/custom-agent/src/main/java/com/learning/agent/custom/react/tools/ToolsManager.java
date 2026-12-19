@@ -42,7 +42,11 @@ public class ToolsManager {
         if (ObjectUtils.isEmpty(toolCallback)) {
             return String.format("工具%s 不存在",toolName);
         }
-        return toolCallback.call(toolParams);
+        try {
+            return toolCallback.call(toolParams);
+        }catch (Exception e) {
+            return String.format("工具调用失败，失败原因：%s %s",e.getClass().getSimpleName(),e.getMessage());
+        }
     }
 
 
